@@ -68,8 +68,21 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
                 "Check the internet connection."
             ) from exc
         except Exception as exc:
+            # Check if it looks like an API key or model issue
+            exc_str = str(exc).lower()
+            if "api key" in exc_str or "invalid api key" in exc_str:
+                raise EmbeddingError(
+                    "The embedding API key is invalid or missing. "
+                    "Check that NLLM_API_KEY in .env is set correctly."
+                ) from exc
+            if "model" in exc_str and "not found" in exc_str:
+                raise EmbeddingError(
+                    "The embedding model was not found. "
+                    "Check that EMBEDDING_MODEL in .env matches a available model."
+                ) from exc
             raise EmbeddingError(
-                "Could not create embeddings with the configured model."
+                "Could not create embeddings with the configured model. "
+                "Check the API key, model name, and internet connection."
             ) from exc
 
         ordered = sorted(response.data, key=lambda item: item.index)
