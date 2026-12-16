@@ -3,9 +3,6 @@
 Upload PDF documents, extract their contents, search them, and ask questions
 using RAG.
 
-This project follows `guide.md`, with one change: the database is **MySQL from
-XAMPP** instead of PostgreSQL with pgvector.
-
 ## What works now
 
 - FastAPI backend with `/health` and `/api/v1/health`.
@@ -173,65 +170,6 @@ Open `http://localhost:3000`.
 The frontend uses `NEXT_PUBLIC_API_URL` (default `http://localhost:8000`).
 Copy `frontend/.env.example` to `frontend/.env.local` to change it.
 
-## Database tables
 
-Created automatically by SQLAlchemy:
 
-- `documents`: original file details, status, extracted text, summary,
-  document type, error message, timestamps.
-- `document_chunks`: text chunks with page number and embedding JSON,
-  linked to `documents` with `ON DELETE CASCADE`.
-- `document_extractions`: structured fields with optional confidence and
-  source page, linked to `documents` with `ON DELETE CASCADE`.
 
-You can view them in phpMyAdmin under the `document_intelligence` database.
-
-## API endpoints (current)
-
-| Method | Endpoint | Purpose |
-| --- | --- | --- |
-| GET | `/health` | Backend health |
-| GET | `/api/v1/health` | Versioned health check |
-| POST | `/api/v1/documents` | Upload a PDF (`multipart/form-data`, field `file`) |
-| GET | `/api/v1/documents` | List uploaded documents |
-| GET | `/api/v1/documents/{id}` | Get one document |
-| GET | `/api/v1/documents/{id}/status` | Check processing status |
-| GET | `/api/v1/documents/{id}/text` | Get extracted text by page |
-| GET | `/api/v1/documents/{id}/extractions` | Get AI-extracted fields |
-| POST | `/api/v1/documents/{id}/process` | Reprocess a document (extract + OCR + AI + embeddings) |
-| POST | `/api/v1/search` | Search chunks (`query`, optional `document_ids`, `limit`) |
-| POST | `/api/v1/chat` | Ask a question (`question`, optional `document_ids`, `limit`) |
-
-Example search request:
-
-```json
-{ "query": "how much money was paid?", "limit": 5 }
-```
-
-Example chat response:
-
-```json
-{
-  "question": "What is the invoice total?",
-  "answer": "The invoice total is LKR 25,000. [1]",
-  "sources": [
-    {
-      "document_id": "...",
-      "filename": "invoice.pdf",
-      "page_number": 1,
-      "excerpt": "Total Amount: LKR 25,000"
-    }
-  ]
-}
-```
-
-## Roadmap
-
-- Milestone 1: Basic application (done)
-- Milestone 2: PDF text extraction (done)
-- Milestone 3: OCR (done; Tesseract with PyMuPDF page rendering)
-- Milestone 4: AI analysis (done)
-- Milestone 5: Database (MySQL persistence for documents done)
-- Milestone 6: Semantic search (done; JSON embeddings in MySQL, cosine in Python)
-- Milestone 7: RAG chat (done; grounded answers with source excerpts)
-- Milestone 8: Reliability and deployment
