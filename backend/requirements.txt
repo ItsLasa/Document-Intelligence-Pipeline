@@ -1,0 +1,13 @@
+fastapi
+uvicorn[standard]
+python-multipart
+pydantic-settings
+pymupdf
+pillow
+pytesseract
+sqlalchemy
+pymysql
+cryptography
+alembic
+python-dotenv
+openai
