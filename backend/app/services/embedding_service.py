@@ -31,8 +31,14 @@ def _get_client() -> OpenAI:
     )
 
 
-def embed_texts(texts: list[str]) -> list[list[float]]:
-    """Return one embedding vector for each input text."""
+def embed_texts(
+    texts: list[str], input_type: str = "passage"
+) -> list[list[float]]:
+    """Return one embedding vector for each input text.
+
+    input_type is "passage" for document text and "query" for search queries.
+    Some models (for example NVIDIA nemotron embeddings) require it.
+    """
     settings = get_settings()
 
     if not settings.embedding_model:
@@ -53,6 +59,7 @@ def embed_texts(texts: list[str]) -> list[list[float]]:
             response = client.embeddings.create(
                 model=settings.embedding_model,
                 input=batch,
+                extra_body={"input_type": input_type},
             )
         except RateLimitError as exc:
             raise EmbeddingError(
