@@ -1,14 +1,43 @@
 "use client";
 
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
-import { askDocuments, type ChatResponse } from "@/lib/api";
+import { useEffect, useState, type FormEvent } from "react";
+import {
+  askDocuments,
+  listDocuments,
+  type ChatResponse,
+  type DocumentItem,
+} from "@/lib/api";
 
 export default function ChatPage() {
   const [question, setQuestion] = useState("");
   const [history, setHistory] = useState<ChatResponse[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+  const [documents, setDocuments] = useState<DocumentItem[]>([]);
+
+  useEffect(() => {
+    listDocuments()
+      .then((data) => {
+        setDocuments(data.documents.filter((d) => d.status === "completed"));
+      })
+      .catch(() => {
+        setDocuments([]);
+      });
+  }, []);
+
+  const mentionMatch = question.match(/(?:^|\s)@([^\s@]*)$/);
+  const mentionQuery = mentionMatch ? mentionMatch[1].toLowerCase() : null;
+  const suggestions =
+    mentionQuery !== null
+      ? documents
+          .filter((d) => d.filename.toLowerCase().includes(mentionQuery))
+          .slice(0, 6)
+      : [];
+
+  function addMention(filename: string) {
+    setQuestion((current) => `${current.replace(/@[^\s@]*$/, "")}@${filename} `);
+  }
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,18 +71,35 @@ export default function ChatPage() {
         </h1>
         <p className="mt-1 text-zinc-600 dark:text-zinc-400">
           Answers use only the uploaded documents. Each answer shows its
-          source.
+          source. Type @ to tag a file name and ask about that file only.
         </p>
       </div>
 
       <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row">
-        <input
-          type="text"
-          value={question}
-          onChange={(event) => setQuestion(event.target.value)}
-          placeholder="For example: what is the closing balance?"
-          className="flex-1 rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-900"
-        />
+        <div className="relative flex-1">
+          <input
+            type="text"
+            value={question}
+            onChange={(event) => setQuestion(event.target.value)}
+            placeholder="For example: @report.pdf what is the closing balance?"
+            className="w-full rounded-lg border border-zinc-300 bg-white px-4 py-2.5 text-sm outline-none focus:border-blue-500 focus:ring-2 focus:ring-blue-500/20 dark:border-zinc-700 dark:bg-zinc-900"
+          />
+          {suggestions.length > 0 && (
+            <ul className="absolute z-10 mt-1 w-full overflow-hidden rounded-lg border border-zinc-200 bg-white shadow-lg dark:border-zinc-700 dark:bg-zinc-900">
+              {suggestions.map((doc) => (
+                <li key={doc.id}>
+                  <button
+                    type="button"
+                    onClick={() => addMention(doc.filename)}
+                    className="w-full px-4 py-2 text-left text-sm hover:bg-zinc-100 dark:hover:bg-zinc-800"
+                  >
+                    {doc.filename}
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
         <button
           type="submit"
           disabled={loading}
