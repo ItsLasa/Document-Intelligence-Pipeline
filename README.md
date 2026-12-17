@@ -57,22 +57,13 @@ using RAG.
 
 - Frontend: Next.js, TypeScript, Tailwind CSS
 - Backend: FastAPI, SQLAlchemy, PyMySQL, Python 3.11+
-- Database: XAMPP MySQL (InnoDB, `utf8mb4`)
+- Database: XAMPP MySQL 
 - LLM and embeddings: OpenRouter (`https://openrouter.ai/api/v1`)
-
-### Embeddings in MySQL
-
-MySQL has no pgvector extension. Embeddings are stored as JSON lists of numbers
-in the `document_chunks.embedding` column. At this project's scale, the backend
-computes cosine similarity in Python. If the data grows large later, you can
-move the vectors to a dedicated vector store.
 
 ## Setup
 
 ### 1. Start MySQL in XAMPP
 
-Open the XAMPP Control Panel and start **MySQL**. Default XAMPP settings are
-used: host `127.0.0.1`, port `3306`, user `root`, empty password.
 
 ### 2. Backend
 
@@ -105,8 +96,6 @@ Create your `.env` from `.env.example`. The database line uses XAMPP defaults:
 DATABASE_URL=mysql+pymysql://root:@127.0.0.1:3306/document_intelligence
 ```
 
-If your MySQL root user has a password, add it after the colon. Special
-characters must be URL-encoded.
 
 ### Tesseract OCR
 
