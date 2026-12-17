@@ -1,9 +1,12 @@
 import logging
+import re
 
 from fastapi import APIRouter, Depends, HTTPException, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.db.database import get_db
+from app.db.models import Document
 from app.db.schemas import ChatRequest, ChatResponse, ChatSource
 from app.services.llm_service import (
     NO_ANSWER,
@@ -41,6 +44,49 @@ def _looks_like_not_found(answer: str) -> bool:
     return any(phrase in lower for phrase in _NOT_FOUND_PHRASES)
 
 
+def _resolve_mentioned_documents(
+    db: Session, question: str
+) -> tuple[list[str], str | None]:
+    """Find completed documents named in the question.
+
+    A file name can be written anywhere in the question, for example
+    "report.pdf" or "@report.pdf". Returns (document_ids, error_message).
+    """
+    documents = db.execute(
+        select(Document).where(Document.status == "completed")
+    ).scalars().all()
+
+    lower_question = question.lower()
+    matched = [
+        document
+        for document in documents
+        if document.filename and document.filename.lower() in lower_question
+    ]
+
+    if not matched:
+        for token in re.findall(r"@([^\s@]+)", question):
+            target = token.lower().rstrip(".,;:!?")
+            for document in documents:
+                name = (document.filename or "").lower()
+                stem = name.rsplit(".", 1)[0]
+                if name == target or stem == target:
+                    if document not in matched:
+                        matched.append(document)
+
+    if matched:
+        return [document.id for document in matched], None
+
+    if re.search(r"@[^\s@]+", question):
+        names = ", ".join(document.filename for document in documents)
+        available = names if names else "no completed documents"
+        return [], (
+            "I could not find that file. "
+            f"Available documents: {available}."
+        )
+
+    return [], None
+
+
 def _make_excerpt(content: str, max_chars: int = 400) -> str:
     compact = " ".join((content or "").split())
     if len(compact) <= max_chars:
@@ -53,10 +99,24 @@ def chat(
     request: ChatRequest,
     db: Session = Depends(get_db),
 ) -> ChatResponse:
+    document_ids = request.document_ids
+    if not document_ids:
+        mentioned_ids, mention_error = _resolve_mentioned_documents(
+            db, request.question
+        )
+        if mention_error:
+            return ChatResponse(
+                question=request.question,
+                answer=mention_error,
+                sources=[],
+            )
+        if mentioned_ids:
+            document_ids = mentioned_ids
+
     chunks, _semantic_used = search_chunks(
         db,
         request.question,
-        document_ids=request.document_ids,
+        document_ids=document_ids,
         limit=request.limit,
     )
 
