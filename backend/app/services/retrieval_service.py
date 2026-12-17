@@ -108,7 +108,7 @@ def search_chunks(
     query_embedding: list[float] | None = None
     semantic_used = False
     try:
-        vector = embed_texts([query])[0]
+        vector = embed_texts([query], input_type="query")[0]
         if vector:
             query_embedding = vector
             semantic_used = True
